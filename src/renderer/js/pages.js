@@ -960,7 +960,10 @@ window.JovqoPages = (function () {
             const panel = otaStatus.querySelector('#ota-progress');
             if (!panel) return;
             panel.style.display = 'block';
-            if (ev.percent != null) prog.percent = Math.max(prog.percent, Math.min(100, ev.percent));
+            // Mirror fallback switch restarts from byte 0: allow percent to reset.
+            if (ev.percent != null) prog.percent = ev.sourceReset
+              ? Math.min(100, ev.percent)
+              : Math.max(prog.percent, Math.min(100, ev.percent));
             if (ev.downloaded != null) prog.downloaded = ev.downloaded;
             if (ev.total != null) prog.total = ev.total;
             if (ev.speed !== undefined) prog.speed = ev.speed;
