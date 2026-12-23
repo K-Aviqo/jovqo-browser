@@ -1,0 +1,479 @@
+/* ============================================================
+   JOVQO — Internal Pages: New Tab, Reader, Settings,
+   Screenshot Cropper & Annotation Studio
+   ============================================================ */
+
+.internal-page {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  padding: 36px 40px 60px;
+  user-select: text;
+}
+
+/* ---- Luxury New Tab Page (jovqo://newtab) ---- */
+.newtab-wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding-top: 24px;
+}
+
+.newtab-hero {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.newtab-clock {
+  font-size: 62px;
+  font-weight: 300;
+  letter-spacing: 3px;
+  line-height: 1;
+  color: var(--text-primary);
+  text-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+}
+.newtab-date {
+  font-size: 14px;
+  color: var(--accent-bright);
+  letter-spacing: 1.5px;
+  font-weight: 500;
+}
+
+.newtab-search-card {
+  width: min(680px, 100%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px 7px 14px;
+  border-radius: 18px;
+  background: var(--glass-surface-elevated);
+  backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid var(--border-gold);
+  box-shadow: var(--shadow-glass);
+}
+.newtab-search-card input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 15px;
+  outline: none;
+  height: 36px;
+}
+.newtab-search-card select {
+  background: var(--glass-input);
+  border: 1px solid var(--border-glass);
+  border-radius: 10px;
+  color: var(--accent-bright);
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+}
+
+.newtab-stats-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.stat-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 99px;
+  background: var(--glass-surface);
+  border: 1px solid var(--border-glass);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  box-shadow: inset 0 1px 0 var(--border-specular);
+}
+.stat-chip strong {
+  color: var(--accent-bright);
+  font-size: 14px;
+}
+
+.speed-dial-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 14px;
+}
+.dial-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 112px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-glass);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+.dial-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--border-gold);
+  background: var(--glass-surface-elevated);
+}
+.dial-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.24), rgba(20, 76, 55, 0.72));
+  border: 1px solid var(--border-gold);
+  color: var(--accent-bright);
+  font-size: 16px;
+  font-weight: 700;
+}
+.dial-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dial-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: none;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.14s;
+}
+.dial-card:hover .dial-remove {
+  opacity: 1;
+}
+
+.newtab-footer {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* ---- Reader Mode (jovqo://reader) ---- */
+.reader-shell {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  transition: background 0.2s, color 0.2s;
+}
+.reader-shell[data-reader-theme="pine"] {
+  background: #0a1f18;
+  color: #e6f2ec;
+}
+.reader-shell[data-reader-theme="paper"] {
+  background: #faf9f5;
+  color: #1f2522;
+}
+.reader-shell[data-reader-theme="sepia"] {
+  background: #f4ecd8;
+  color: #3b2f1e;
+}
+.reader-shell[data-reader-theme="night"] {
+  background: #101214;
+  color: #d7dce0;
+}
+
+.reader-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 18px;
+  background: rgba(8, 25, 19, 0.84);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border-gold);
+  color: #ecf6f1;
+}
+
+.reader-article {
+  margin: 0 auto;
+  padding: 36px 28px 80px;
+}
+.reader-article h1 {
+  font-size: 2em;
+  line-height: 1.3;
+  margin: 0 0 12px;
+  color: var(--accent-bright);
+}
+.reader-shell[data-reader-theme="paper"] .reader-article h1,
+.reader-shell[data-reader-theme="sepia"] .reader-article h1 {
+  color: #143c2c;
+}
+.reader-meta {
+  font-size: 13px;
+  opacity: 0.72;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+}
+.reader-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+  margin: 16px 0;
+}
+.reader-content p {
+  margin: 0 0 1.15em;
+}
+.reader-content pre, .reader-content code {
+  font-family: var(--font-mono);
+  background: rgba(127, 127, 127, 0.14);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+/* ---- Settings Center (jovqo://settings) ---- */
+.settings-layout {
+  max-width: 1040px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.settings-nav {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--glass-surface);
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-glass);
+}
+.settings-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.settings-nav-btn:hover {
+  background: var(--glass-hover);
+  color: var(--text-primary);
+}
+.settings-nav-btn.active {
+  background: var(--glass-active);
+  border-color: var(--border-gold);
+  color: var(--accent-bright);
+}
+
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.settings-card {
+  background: var(--glass-surface);
+  backdrop-filter: blur(22px);
+  border: 1px solid var(--border-glass);
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow-glass);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.settings-card h2 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--accent-bright);
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-glass);
+}
+.setting-row:first-of-type {
+  border-top: none;
+}
+.setting-label {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.setting-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.theme-swatch {
+  padding: 12px;
+  border-radius: 14px;
+  border: 2px solid var(--border-glass);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.14s, border-color 0.14s;
+}
+.theme-swatch:hover { transform: translateY(-2px); }
+.theme-swatch.active { border-color: var(--accent-bright); box-shadow: 0 0 0 3px var(--accent-soft); }
+.swatch-preview {
+  height: 44px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+/* ---- Screenshot Region Cropper & Annotator ---- */
+.shot-studio {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  background: rgba(5, 16, 12, 0.94);
+  backdrop-filter: blur(18px);
+  display: flex;
+  flex-direction: column;
+}
+.shot-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px;
+  background: var(--glass-surface-strong);
+  border-bottom: 1px solid var(--border-gold);
+  gap: 12px;
+}
+.shot-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.shot-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.shot-canvas-wrap {
+  position: relative;
+  display: inline-block;
+  border: 1px solid var(--border-gold);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+.shot-canvas-wrap canvas {
+  display: block;
+  max-width: 92vw;
+  max-height: 78vh;
+  cursor: crosshair;
+}
+
+/* ---- New Tab Wallpapers (blue-violet starfield gradients) ---- */
+.newtab-page[data-wallpaper]:not([data-wallpaper="none"]) {
+  --text-primary: #f2f3ff;
+  --text-secondary: #c9cdf5;
+  --text-muted: #a8add9;
+  --accent-bright: #c4b5fd;
+  --glass-surface: rgba(15, 17, 46, 0.62);
+  --glass-surface-elevated: rgba(24, 26, 64, 0.72);
+  --glass-input: rgba(10, 11, 34, 0.66);
+  --border-glass: rgba(165, 180, 252, 0.22);
+}
+.newtab-page[data-wallpaper]:not([data-wallpaper="none"]) .newtab-clock,
+.newtab-page[data-wallpaper]:not([data-wallpaper="none"]) .newtab-date,
+.newtab-page[data-wallpaper]:not([data-wallpaper="none"]) .newtab-footer {
+  text-shadow: 0 2px 14px rgba(2, 2, 20, 0.85);
+}
+.newtab-page[data-wallpaper="nebula"] {
+  background:
+    radial-gradient(1.5px 1.5px at 30px 40px, rgba(255,255,255,0.95), transparent 70%),
+    radial-gradient(1px 1px at 130px 90px, rgba(255,255,255,0.7), transparent 70%),
+    radial-gradient(1.2px 1.2px at 70px 160px, rgba(191,219,254,0.85), transparent 70%),
+    radial-gradient(ellipse 62% 52% at 16% 6%, rgba(59,91,219,0.55), transparent 72%),
+    radial-gradient(ellipse 56% 56% at 86% 92%, rgba(139,92,246,0.5), transparent 72%),
+    radial-gradient(ellipse 42% 36% at 72% 14%, rgba(192,38,211,0.26), transparent 72%),
+    linear-gradient(160deg, #05061a, #141038 60%, #1e1b4b);
+  background-size: 240px 240px, 180px 180px, 300px 300px, auto, auto, auto, auto;
+}
+.newtab-page[data-wallpaper="aurora-violet"] {
+  background:
+    radial-gradient(1.5px 1.5px at 50px 30px, rgba(255,255,255,0.9), transparent 70%),
+    radial-gradient(1px 1px at 150px 120px, rgba(207,250,254,0.75), transparent 70%),
+    radial-gradient(ellipse 70% 42% at 30% 0%, rgba(34,211,238,0.34), transparent 72%),
+    radial-gradient(ellipse 60% 50% at 85% 100%, rgba(124,58,237,0.55), transparent 72%),
+    linear-gradient(165deg, #04122e 15%, #123a6e 48%, #3b1470 82%, #581c87);
+  background-size: 260px 260px, 200px 200px, auto, auto, auto;
+}
+.newtab-page[data-wallpaper="deep-space"] {
+  background:
+    radial-gradient(1.5px 1.5px at 40px 60px, rgba(255,255,255,0.95), transparent 70%),
+    radial-gradient(1px 1px at 110px 20px, rgba(255,255,255,0.65), transparent 70%),
+    radial-gradient(1.2px 1.2px at 180px 140px, rgba(191,219,254,0.8), transparent 70%),
+    radial-gradient(ellipse 65% 48% at 50% 112%, rgba(59,91,219,0.5), transparent 72%),
+    linear-gradient(180deg, #02040f, #0a0f2e);
+  background-size: 220px 220px, 170px 170px, 320px 320px, auto, auto;
+}
+.newtab-page[data-wallpaper="twilight"] {
+  background:
+    radial-gradient(1.5px 1.5px at 60px 35px, rgba(255,255,255,0.9), transparent 70%),
+    radial-gradient(1px 1px at 140px 100px, rgba(245,208,254,0.7), transparent 70%),
+    radial-gradient(ellipse 68% 40% at 50% 108%, rgba(217,70,239,0.4), transparent 72%),
+    linear-gradient(180deg, #0b1035 0%, #2a1458 55%, #571c6e 88%, #7e22ce 125%);
+  background-size: 250px 250px, 190px 190px, auto, auto;
+}
+.newtab-page[data-wallpaper="custom"] {
+  background-color: #0a0c28;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}

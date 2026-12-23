@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="nebula-violet">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JOVQO Browser</title>
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/chrome.css" />
+  <link rel="stylesheet" href="styles/panels.css" />
+  <link rel="stylesheet" href="styles/pages.css" />
+</head>
+<body>
+  <div class="ambient-backdrop"></div>
+
+  <div class="app-shell" id="app-shell">
+    <!-- 1. Custom Frameless Theme Titlebar & Horizontal Tab Strip -->
+    <header class="titlebar" id="titlebar">
+      <div class="brand-mark" id="brand-mark" title="JOVQO Browser — 作者 JOVQO">
+        <img src="../../assets/icon.png" alt="JOVQO" />
+        <span class="brand-name">JOVQO</span>
+      </div>
+
+      <div class="tab-strip" id="tab-strip" role="tablist"></div>
+
+      <div class="tab-strip-actions no-drag">
+        <button class="icon-btn" id="btn-new-tab" title="新建标签页 (Ctrl+T)"></button>
+        <button class="icon-btn" id="btn-reopen-tab" title="恢复刚关闭的标签页 (Ctrl+Shift+T)"></button>
+        <button class="icon-btn" id="btn-new-group" title="新建标签分组"></button>
+      </div>
+
+      <button class="profile-pill" id="btn-profile-pill" title="切换配置文件 / 账号多开 / 无痕窗口">
+        <span class="profile-avatar" id="profile-avatar">🌲</span>
+        <span id="profile-name">主配置</span>
+      </button>
+
+      <div class="window-controls no-drag">
+        <button class="win-btn" id="win-min" title="最小化"></button>
+        <button class="win-btn" id="win-max" title="最大化 / 还原"></button>
+        <button class="win-btn close" id="win-close" title="关闭窗口"></button>
+      </div>
+    </header>
+
+    <!-- 2. Primary Navigation & Omnibox Toolbar -->
+    <nav class="toolbar" id="toolbar">
+      <div class="tool-group">
+        <button class="icon-btn" id="btn-back" title="后退 (Alt+←)"></button>
+        <button class="icon-btn" id="btn-forward" title="前进 (Alt+→)"></button>
+        <button class="icon-btn" id="btn-reload" title="刷新 / 停止 (Ctrl+R)"></button>
+        <button class="icon-btn" id="btn-home" title="主页"></button>
+      </div>
+
+      <div class="omnibox-wrap" id="omnibox-wrap">
+        <button class="omnibox-shield-btn" id="btn-shield" title="广告与追踪防护">
+          <span id="shield-icon"></span>
+          <span id="shield-count">0</span>
+        </button>
+
+        <button class="omnibox-engine-pill" id="btn-engine-switch" title="切换默认搜索引擎">必应</button>
+
+        <input
+          type="text"
+          class="omnibox-input"
+          id="omnibox-input"
+          placeholder="输入网址、关键词，或使用 @g / @bd / @bili 快捷搜索..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+
+        <div class="omnibox-actions">
+          <button class="zoom-pill hidden" id="btn-zoom-pill" title="点击重置缩放 (Ctrl+0)">100%</button>
+          <button class="omnibox-mini-btn" id="btn-translate" title="网页全文翻译 / 恢复原文 (Alt+T)"></button>
+          <button class="omnibox-mini-btn" id="btn-reader" title="纯净阅读模式 (Alt+R)"></button>
+          <button class="omnibox-mini-btn" id="btn-bookmark-star" title="收藏 / 取消收藏此页 (Ctrl+D)"></button>
+        </div>
+      </div>
+
+      <!-- Installed Chrome Extensions Toolbar Strip -->
+      <div class="ext-strip" id="ext-strip" title="Chrome 扩展工具栏"></div>
+
+      <div class="tool-group">
+        <button class="icon-btn" id="btn-vertical-tabs" title="切换垂直/水平标签栏 (Ctrl+Shift+V)"></button>
+        <button class="icon-btn" id="btn-split-view" title="开启/关闭双屏分屏浏览 (Ctrl+Shift+E)"></button>
+        <button class="icon-btn" id="btn-screenshot" title="截屏与标注工具 (Ctrl+Shift+S)"></button>
+        <button class="icon-btn" id="btn-downloads" title="下载管理 (Ctrl+J)"></button>
+        <button class="icon-btn" id="btn-devtools" title="开发者工具 DevTools (F12)"></button>
+        <button class="icon-btn" id="btn-incognito" title="新建无痕隐私窗口 (Ctrl+Shift+N)"></button>
+        <button class="icon-btn" id="btn-sidebar-toggle" title="侧边栏工具箱 (Ctrl+Shift+P)"></button>
+        <button class="icon-btn" id="btn-settings" title="浏览器设置与主题 (Ctrl+,)"></button>
+      </div>
+    </nav>
+
+    <!-- 3. Collapsible Bookmarks Bar -->
+    <div class="bookmarks-bar" id="bookmarks-bar"></div>
+
+    <!-- 4. Collapsible Find-in-Page Bar -->
+    <div class="find-bar hidden" id="find-bar">
+      <input type="text" class="glass-input" id="find-input" placeholder="在当前页面中查找..." />
+      <span class="find-count" id="find-count">0 / 0</span>
+      <button class="btn-glass" id="find-prev">上一个</button>
+      <button class="btn-glass" id="find-next">下一个</button>
+      <button class="icon-btn" id="find-close" title="关闭查找 (Esc)"></button>
+    </div>
+
+    <!-- 5. Main Workspace Row -->
+    <main class="workspace" id="workspace">
+      <!-- Left Vertical Tabs Sidebar (shown when tabLayout === 'vertical') -->
+      <aside class="vertical-tabs-pane hidden" id="vertical-tabs-pane">
+        <div class="vtabs-header">
+          <input type="text" class="glass-input vtabs-search" id="vtabs-search" placeholder="筛选标签页..." />
+          <button class="icon-btn" id="btn-vtabs-collapse" title="折叠 / 展开垂直标签栏"></button>
+        </div>
+        <div class="vtabs-pinned-grid" id="vtabs-pinned"></div>
+        <div class="vtabs-list" id="vtabs-list"></div>
+        <button class="btn-gold" id="btn-vtabs-new" style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px;">
+          <span>＋</span><span class="vtabs-new-label">新建标签页</span>
+        </button>
+      </aside>
+
+      <!-- Center Viewport Container (Single or Dual Split Screen) -->
+      <section class="viewport-container" id="viewport-container">
+        <div class="viewport-pane" id="viewport-pane-primary">
+          <div class="split-pane-header primary hidden" id="split-hdr-primary">
+            <span style="color:var(--accent-bright);font-weight:700;">主屏</span>
+            <input type="text" class="split-pane-url" id="split-url-primary" />
+            <button class="mini-act-btn" id="btn-split-swap" title="左右互换分屏">⇄ 互换</button>
+            <button class="mini-act-btn" id="btn-split-orient" title="切换左右/上下分屏">◫ 方向</button>
+          </div>
+          <div class="pane-slot" id="pane-slot-primary"></div>
+        </div>
+
+        <div class="split-divider hidden" id="split-divider" title="拖动调整分屏比例"></div>
+
+        <div class="viewport-pane hidden" id="viewport-pane-secondary">
+          <div class="split-pane-header secondary" id="split-hdr-secondary">
+            <span style="color:var(--success);font-weight:700;">副屏</span>
+            <select class="glass-input" id="split-tab-select" style="height:22px;padding:0 6px;font-size:11px;max-width:150px;"></select>
+            <input type="text" class="split-pane-url" id="split-url-secondary" />
+            <button class="mini-act-btn" id="btn-split-close" title="退出分屏">✕ 退出</button>
+          </div>
+          <div class="pane-slot" id="pane-slot-secondary"></div>
+        </div>
+      </section>
+
+      <!-- Right Utility Sidebar (Docked Drawer + Icon Rail) -->
+      <aside class="sidebar-shell" id="sidebar-shell">
+        <div class="sidebar-drawer hidden" id="sidebar-drawer">
+          <div class="drawer-header">
+            <div class="drawer-title" id="drawer-title">书签</div>
+            <button class="icon-btn" id="btn-drawer-close" title="收起侧边栏"></button>
+          </div>
+          <div class="drawer-body" id="drawer-body"></div>
+        </div>
+
+        <div class="sidebar-rail" id="sidebar-rail">
+          <button class="rail-btn" data-panel="bookmarks" title="书签管理"></button>
+          <button class="rail-btn" data-panel="history" title="历史记录"></button>
+          <button class="rail-btn" data-panel="downloads" title="下载管理"></button>
+          <button class="rail-btn" data-panel="passwords" title="密码管理器"></button>
+          <button class="rail-btn" data-panel="extensions" title="扩展程序"></button>
+          <button class="rail-btn" data-panel="shield" title="广告与追踪防护"></button>
+          <button class="rail-btn" data-panel="sync" title="云端与加密同步"></button>
+          <button class="rail-btn" data-panel="notes" title="灵感便签"></button>
+          <button class="rail-btn" data-panel="reading" title="稍后阅读"></button>
+          <button class="rail-btn" data-panel="webpanels" title="侧边栏网页应用"></button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Dynamic Floating Overlays & Modals -->
+  <div class="omnibox-dropdown-overlay hidden" id="omnibox-dropdown"></div>
+  <div class="overlay-backdrop hidden" id="modal-backdrop"></div>
+  <div class="ctx-menu hidden" id="ctx-menu"></div>
+  <div class="pw-prompt-banner hidden" id="pw-prompt-banner"></div>
+  <div class="shot-studio hidden" id="shot-studio"></div>
+  <div class="toast-stack" id="toast-stack"></div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/screenshot.js"></script>
+  <script src="js/pages.js"></script>
+  <script src="js/sidebar.js"></script>
+  <script src="js/omnibox.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

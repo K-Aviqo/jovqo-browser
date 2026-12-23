@@ -1,0 +1,298 @@
+/* ============================================================
+   JOVQO Browser — Theme Design System
+   Author: JOVQO
+   Default Theme: Nebula Violet
+   ============================================================ */
+
+:root {
+  --font-ui: "SF Pro Display", "PingFang SC", "Segoe UI Variable", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+  --font-serif: "Noto Serif SC", "Songti SC", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, monospace;
+
+  /* Dynamic Glass Controls (overridden live by JS settings) */
+  --glass-blur: 22px;
+  --glass-opacity: 0.72;
+  --accent: #d4af37;
+  --accent-bright: #f3d37a;
+  --accent-deep: #a9831c;
+  --accent-soft: rgba(212, 175, 55, 0.16);
+  --accent-border: rgba(212, 175, 55, 0.36);
+
+  /* Theme: Deep Pine Green + Gold (Default Flagship) */
+  --bg-canvas: #061611;
+  --bg-ambient-1: rgba(20, 82, 59, 0.55);
+  --bg-ambient-2: rgba(212, 175, 55, 0.14);
+  --bg-ambient-3: rgba(11, 52, 39, 0.65);
+
+  --glass-surface: rgba(10, 31, 24, var(--glass-opacity));
+  --glass-surface-strong: rgba(8, 25, 19, 0.88);
+  --glass-surface-elevated: rgba(16, 46, 35, 0.76);
+  --glass-hover: rgba(28, 69, 53, 0.62);
+  --glass-active: rgba(212, 175, 55, 0.18);
+  --glass-input: rgba(6, 20, 15, 0.64);
+
+  --border-glass: rgba(176, 224, 201, 0.14);
+  --border-specular: rgba(255, 244, 206, 0.22);
+  --border-gold: rgba(212, 175, 55, 0.42);
+
+  --text-primary: #ecf6f1;
+  --text-secondary: #a2c3b5;
+  --text-muted: #6c9182;
+  --text-on-accent: #071913;
+
+  --danger: #e26d6d;
+  --success: #4dd091;
+  --warn: #e8b84b;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+
+  --shadow-glass: 0 12px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 var(--border-specular);
+  --shadow-pop: 0 22px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 var(--border-specular);
+}
+
+/* Theme 2: Obsidian Gold (曜石金) */
+[data-theme="obsidian-gold"] {
+  --bg-canvas: #0b0d0e;
+  --bg-ambient-1: rgba(45, 42, 32, 0.48);
+  --bg-ambient-2: rgba(212, 175, 55, 0.18);
+  --bg-ambient-3: rgba(22, 24, 26, 0.7);
+  --glass-surface: rgba(18, 20, 22, var(--glass-opacity));
+  --glass-surface-strong: rgba(14, 16, 18, 0.9);
+  --glass-surface-elevated: rgba(30, 32, 35, 0.78);
+  --glass-hover: rgba(48, 46, 40, 0.6);
+  --glass-input: rgba(10, 11, 12, 0.7);
+  --border-glass: rgba(255, 240, 200, 0.12);
+  --text-primary: #f5f2ea;
+  --text-secondary: #bdb5a4;
+  --text-muted: #827c6e;
+}
+
+/* Theme 3: Frosted Pine Light (霜松白金) */
+[data-theme="frosted-pine"] {
+  --bg-canvas: #e8efe9;
+  --bg-ambient-1: rgba(31, 96, 71, 0.16);
+  --bg-ambient-2: rgba(196, 152, 42, 0.16);
+  --bg-ambient-3: rgba(214, 232, 223, 0.75);
+  --glass-surface: rgba(244, 249, 246, 0.82);
+  --glass-surface-strong: rgba(248, 252, 249, 0.94);
+  --glass-surface-elevated: rgba(232, 242, 237, 0.88);
+  --glass-hover: rgba(20, 74, 54, 0.1);
+  --glass-active: rgba(181, 138, 28, 0.16);
+  --glass-input: rgba(255, 255, 255, 0.82);
+  --border-glass: rgba(16, 62, 45, 0.14);
+  --border-specular: rgba(255, 255, 255, 0.85);
+  --border-gold: rgba(180, 136, 26, 0.45);
+  --accent: #b5881c;
+  --accent-bright: #d4a62f;
+  --accent-deep: #8c6610;
+  --text-primary: #0f2b21;
+  --text-secondary: #375c4e;
+  --text-muted: #65867a;
+  --text-on-accent: #ffffff;
+  --shadow-glass: 0 10px 28px rgba(10, 35, 25, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-pop: 0 20px 50px rgba(10, 35, 25, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Theme 4: Amber Forest (琥珀深林) */
+[data-theme="amber-forest"] {
+  --bg-canvas: #0b1610;
+  --bg-ambient-1: rgba(34, 72, 44, 0.52);
+  --bg-ambient-2: rgba(226, 146, 54, 0.2);
+  --bg-ambient-3: rgba(18, 42, 28, 0.65);
+  --accent: #e09f3e;
+  --accent-bright: #f7c56e;
+  --accent-deep: #b27620;
+  --glass-surface: rgba(15, 29, 20, var(--glass-opacity));
+  --glass-surface-strong: rgba(11, 22, 15, 0.9);
+  --glass-surface-elevated: rgba(25, 45, 31, 0.78);
+}
+
+/* Theme 5: Aurora Jade (极光翡翠) */
+[data-theme="aurora-jade"] {
+  --bg-canvas: #041918;
+  --bg-ambient-1: rgba(12, 114, 96, 0.48);
+  --bg-ambient-2: rgba(212, 175, 55, 0.16);
+  --bg-ambient-3: rgba(12, 64, 72, 0.56);
+  --accent: #e2c15a;
+  --accent-bright: #fae18e;
+  --glass-surface: rgba(7, 34, 32, var(--glass-opacity));
+  --glass-surface-strong: rgba(6, 26, 25, 0.9);
+  --glass-surface-elevated: rgba(13, 52, 49, 0.78);
+}
+
+
+/* Theme 6: Nebula Violet (星云蓝紫) — matches JOVQO blue-violet icon, default */
+[data-theme="nebula-violet"] {
+  --bg-canvas: #070818;
+  --bg-ambient-1: rgba(59, 91, 219, 0.5);
+  --bg-ambient-2: rgba(139, 92, 246, 0.32);
+  --bg-ambient-3: rgba(30, 27, 90, 0.7);
+  --accent: #6d5df6;
+  --accent-bright: #a78bfa;
+  --accent-deep: #4f3fd1;
+  --accent-soft: rgba(124, 108, 255, 0.18);
+  --accent-border: rgba(124, 108, 255, 0.4);
+  --glass-surface: rgba(17, 19, 48, var(--glass-opacity));
+  --glass-surface-strong: rgba(13, 15, 40, 0.9);
+  --glass-surface-elevated: rgba(28, 30, 68, 0.78);
+  --glass-hover: rgba(52, 54, 110, 0.62);
+  --glass-active: rgba(124, 108, 255, 0.22);
+  --glass-input: rgba(10, 11, 34, 0.66);
+  --border-glass: rgba(165, 180, 252, 0.16);
+  --border-specular: rgba(221, 214, 254, 0.24);
+  --border-gold: rgba(139, 124, 255, 0.45);
+  --text-primary: #eef0ff;
+  --text-secondary: #bcc1e8;
+  --text-muted: #9298c4;
+  --text-on-accent: #ffffff;
+  --shadow-glass: 0 12px 32px rgba(2, 2, 18, 0.45), inset 0 1px 0 var(--border-specular);
+  --shadow-pop: 0 22px 60px rgba(2, 2, 18, 0.6), inset 0 1px 0 var(--border-specular);
+}
+[data-theme="nebula-violet"] ::-webkit-scrollbar-thumb { background: rgba(139, 124, 255, 0.3); }
+[data-theme="nebula-violet"] ::-webkit-scrollbar-thumb:hover { background: rgba(139, 124, 255, 0.55); }
+[data-theme="nebula-violet"] .btn-gold {
+  border-color: rgba(221, 214, 254, 0.5);
+  box-shadow: 0 4px 16px rgba(109, 93, 246, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+[data-theme="nebula-violet"] .dial-icon {
+  background: linear-gradient(135deg, rgba(96, 165, 250, 0.35), rgba(124, 58, 237, 0.65));
+}
+
+/* Incognito Stealth Mode Overlay */
+body.incognito {
+  --bg-canvas: #0c0e14;
+  --bg-ambient-1: rgba(40, 46, 68, 0.48);
+  --bg-ambient-2: rgba(212, 175, 55, 0.14);
+  --bg-ambient-3: rgba(18, 22, 32, 0.75);
+  --glass-surface: rgba(18, 21, 30, 0.85);
+  --glass-surface-strong: rgba(14, 16, 24, 0.94);
+  --glass-surface-elevated: rgba(28, 32, 46, 0.84);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  color: var(--text-primary);
+  background: var(--bg-canvas);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Organic Ambient Caustic Backdrop behind Theme Chrome */
+.ambient-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 55% at 12% 0%, var(--bg-ambient-1), transparent 72%),
+    radial-gradient(ellipse 52% 48% at 88% 8%, var(--bg-ambient-2), transparent 68%),
+    radial-gradient(ellipse 64% 62% at 50% 100%, var(--bg-ambient-3), transparent 74%),
+    var(--bg-canvas);
+}
+
+/* Custom Delicate Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.24);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.48);
+}
+
+/* Reusable Buttons & Inputs */
+button {
+  font-family: inherit;
+  color: inherit;
+}
+
+.btn-gold {
+  background: linear-gradient(135deg, var(--accent), var(--accent-bright));
+  color: var(--text-on-accent);
+  border: 1px solid rgba(255, 246, 209, 0.45);
+  border-radius: 10px;
+  padding: 7px 15px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(212, 175, 55, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+.btn-gold:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(212, 175, 55, 0.36);
+}
+.btn-gold:active {
+  transform: translateY(0);
+}
+
+.btn-glass {
+  background: var(--glass-surface-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-glass);
+  border-radius: 10px;
+  padding: 7px 13px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 var(--border-specular);
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.btn-glass:hover {
+  background: var(--glass-hover);
+  border-color: var(--border-gold);
+}
+
+.btn-danger {
+  background: rgba(226, 109, 109, 0.16);
+  color: #ff9c9c;
+  border: 1px solid rgba(226, 109, 109, 0.38);
+  border-radius: 10px;
+  padding: 7px 13px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-danger:hover {
+  background: rgba(226, 109, 109, 0.28);
+}
+
+.glass-input {
+  background: var(--glass-input);
+  border: 1px solid var(--border-glass);
+  border-radius: 10px;
+  color: var(--text-primary);
+  padding: 8px 12px;
+  font-size: 13px;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.glass-input:focus {
+  border-color: var(--border-gold);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.hidden {
+  display: none !important;
+}
