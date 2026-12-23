@@ -1,9 +1,7 @@
 name: sync-import
 on:
   push:
-    paths:
-      - 'jovqo-browser-sync.zip'
-      - '.github/workflows/sync-import.yml'
+    paths: ['jovqo-browser-sync.zip', '.github/workflows/sync-import.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,26 +10,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Unpack and mirror
-        run: |
+      - run: |
           set -eux
           test -f jovqo-browser-sync.zip
           mkdir -p /tmp/unpacked
           unzip -o jovqo-browser-sync.zip -d /tmp/unpacked
-          ls -la /tmp/unpacked
           SRC=/tmp/unpacked
-          COUNT=$(ls -A /tmp/unpacked | wc -l)
-          if [ "$COUNT" -eq 1 ]; then
-            ONLY=$(ls -A /tmp/unpacked)
-            if [ -d "/tmp/unpacked/$ONLY" ] && [ ! -f /tmp/unpacked/package.json ] && [ ! -f /tmp/unpacked/README.md ]; then
-              SRC="/tmp/unpacked/$ONLY"
-            fi
-          fi
-          rsync -a --delete --exclude '.git' --exclude 'jovqo-browser-sync.zip' "$SRC"/ ./
+          if [ "$(ls -A /tmp/unpacked | wc -l)" -eq 1 ]; then ONLY=$(ls -A /tmp/unpacked); if [ -d "/tmp/unpacked/$ONLY" ] && [ ! -f /tmp/unpacked/README.md ] && [ ! -f /tmp/unpacked/package.json ]; then SRC="/tmp/unpacked/$ONLY"; fi; fi
+          echo '=== WORKFLOW DIFF BEGIN ==='
+          diff -ru --exclude=sync-import.yml .github/workflows "$SRC/.github/workflows" || true
+          echo '=== WORKFLOW DIFF END ==='
+          rsync -a --delete --exclude '.git' --exclude 'jovqo-browser-sync.zip' --exclude '.github/workflows/' "$SRC"/ ./
           rm -f jovqo-browser-sync.zip .github/workflows/sync-import.yml
-          git config user.name 'github-actions'
-          git config user.email 'github-actions@github.com'
+          git config user.name github-actions
+          git config user.email github-actions@github.com
           git add -A
-          if git diff --cached --quiet; then echo 'no changes'; else git commit -m 'sync: mirror OTA v1.0.2'; git push; fi
+          git diff --cached --quiet || { git commit -m 'sync: mirror OTA v1.0.2'; git push; }
