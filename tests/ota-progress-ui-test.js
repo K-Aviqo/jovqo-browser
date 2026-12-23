@@ -14,7 +14,7 @@
  *   4. throttles paints (~10/s) but never delays terminal stages.
  * Plus static assertions: confirm handler shows the overlay BEFORE
  * invoking otaApply IPC, dismiss/cancel paths cannot silently erase
- * or stick, and the version is 1.0.4 everywhere it must be.
+ * or stick, and the version is 1.0.5 everywhere it must be.
  * Run: node tests/ota-progress-ui-test.js   (exit 0 = all pass)
  */
 const fs = require('fs');
@@ -77,7 +77,7 @@ const otaUi = pages._otaUiForTest;
 
 async function main() {
   // 1. Synchronous show: no await between call and visibility.
-  otaUi.running = true; otaUi.version = '1.0.4';
+  otaUi.running = true; otaUi.version = '1.0.5';
   pages._showOtaOverlayForTest();
   check('overlay shown synchronously (display:flex)',
     otaUi.el && otaUi.el.style.display === 'flex');
@@ -152,11 +152,11 @@ async function main() {
   check('main cancel uses AbortController',
     wm.includes('new AbortController()') && wm.includes('this._otaAbort.abort()'));
 
-  // ---- version 1.0.4 ----
+  // ---- version 1.0.5 ----
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  check('package.json version 1.0.4', pkg.version === '1.0.4', pkg.version);
+  check('package.json version 1.0.5', pkg.version === '1.0.5', pkg.version);
   const yml = fs.readFileSync(path.join(ROOT, '.github/workflows/release.yml'), 'utf8');
-  check('release.yml example tag v1.0.4', yml.includes('e.g. v1.0.4'));
+  check('release.yml example tag v1.0.5', yml.includes('e.g. v1.0.5'));
 
   const failed = results.filter((r) => !r.pass);
   console.log(`\n${results.length - failed.length}/${results.length} passed`);

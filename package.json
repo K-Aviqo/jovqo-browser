@@ -1,7 +1,7 @@
 {
   "name": "jovqo-browser",
   "productName": "JOVQO Browser",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "JOVQO Browser — 星云蓝紫主题桌面浏览器，基于 Chromium 内核，集标签分组/垂直标签、分屏、广告追踪拦截、密码保险箱、Chrome扩展兼容、翻译、阅读模式、截图标注、鼠标手势、多配置文件账号多开与数据同步于一身。",
   "author": {
     "name": "JOVQO",

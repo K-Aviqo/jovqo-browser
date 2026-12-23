@@ -1854,6 +1854,11 @@ class WindowManager {
     });
 
     // ---- OTA update (JOVQO standard: check -> show notes -> user confirms
+    //      Mirror-first/direct-last, no proxy: ota.js runs in this main
+    //      process over Node https with agent:false — NOT via Electron
+    //      session/net (sessions serve browser tabs only, no setProxy
+    //      anywhere), so system/Chromium proxy settings cannot break
+    //      updates when the VPN/proxy is off. See ota.js header.
     //      -> SHA-256 verified download -> backup -> replace -> rollback,
     //      with live progress events and cancellation) ----
     // The renderer never supplies download URLs: ota:apply only applies the
