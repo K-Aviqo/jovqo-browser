@@ -321,6 +321,12 @@ window.JovqoI18n = (function () {
       otaFailed: '更新失败，未做任何更改',
       otaDoneRestart: '更新完成 v{v}，正在重启…',
       otaBackgroundHint: '下载在后台进行，离开此页不会中断',
+      otaUpdating: '正在更新',
+      otaHideBtn: '后台运行',
+      otaCloseBtn: '关闭',
+      otaViewProgress: '查看更新进度',
+      otaCancelFailed: '取消未生效',
+      otaWaiting: '仍在等待服务器响应，下载未中断…',
 
       // Sidebar Panels Detailed
       bmSearchPh: '搜索书签或文件夹...',
@@ -793,6 +799,12 @@ window.JovqoI18n = (function () {
       otaFailed: 'Update failed; nothing was changed',
       otaDoneRestart: 'Updated to v{v}. Restarting…',
       otaBackgroundHint: 'Download continues in the background if you leave this page',
+      otaUpdating: 'Updating',
+      otaHideBtn: 'Run in background',
+      otaCloseBtn: 'Close',
+      otaViewProgress: 'View update progress',
+      otaCancelFailed: 'Cancel did not take effect',
+      otaWaiting: 'Still waiting for the server; the download has not stopped…',
 
       // Sidebar Panels Detailed
       bmSearchPh: 'Search bookmarks or folders...',

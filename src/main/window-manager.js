@@ -1887,14 +1887,17 @@ class WindowManager {
     });
     ipcMain.handle('ota:apply', async (e, payload = {}) => {
       if (payload.confirmed !== true) {
-        return { ok: false, refused: true, reason: 'not_confirmed' };
+        return { ok: false, refused: true, reason: 'not_confirmed',
+          message: '未经用户确认，已拒绝更新。', messageEn: 'Update refused: user confirmation required.' };
       }
       if (this._otaAbort) {
-        return { ok: false, refused: true, reason: 'busy' };
+        return { ok: false, refused: true, reason: 'busy',
+          message: '已有更新正在进行。', messageEn: 'An update is already in progress.' };
       }
       const pending = this._otaLastCheck;
       if (!pending || !pending.update || pending.update.version !== payload.version) {
-        return { ok: false, refused: true, reason: 'stale_check' };
+        return { ok: false, refused: true, reason: 'stale_check',
+          message: '检查结果已过期，请重新检查更新。', messageEn: 'Check result expired; check again.' };
       }
       const send = (ev) => {
         try { if (!e.sender.isDestroyed()) e.sender.send('ota:progress', ev); } catch (_) { /* window gone */ }
@@ -1911,13 +1914,28 @@ class WindowManager {
         } catch (err) {
           if (ota.isAbortError(err)) {
             // Keep _otaLastCheck so the user can retry without re-checking.
-            return { ok: false, cancelled: true, reason: 'cancelled', version: pending.update.version };
+            // Terminal progress event too: failure/cancel must never be
+            // silent for any progress listener.
+            send({ stage: 'cancelled', reason: 'cancelled', version: pending.update.version,
+              message: '已取消下载，未做任何更改。',
+              messageEn: 'Download cancelled; nothing was changed.' });
+            return { ok: false, cancelled: true, reason: 'cancelled', version: pending.update.version,
+              message: '已取消下载，未做任何更改。',
+              messageEn: 'Download cancelled; nothing was changed.' };
           }
-          return { ok: false, reason: 'download_failed', error: err.message };
+          send({ stage: 'failed', reason: 'download_failed', version: pending.update.version,
+            message: '下载失败：' + err.message, messageEn: 'Download failed: ' + err.message });
+          return { ok: false, reason: 'download_failed', error: err.message,
+            message: '下载失败：' + err.message, messageEn: 'Download failed: ' + err.message };
         }
         if (!downloaded) {
           // Checksum missing/mismatched: file already deleted by ota module.
-          return { ok: false, reason: 'checksum_failed' };
+          send({ stage: 'failed', reason: 'checksum_failed', version: pending.update.version,
+            message: 'SHA-256 校验失败，更新包已删除，未做任何更改。',
+            messageEn: 'SHA-256 verification failed; package deleted, nothing changed.' });
+          return { ok: false, reason: 'checksum_failed',
+            message: 'SHA-256 校验失败，更新包已删除，未做任何更改。',
+            messageEn: 'SHA-256 verification failed; package deleted, nothing changed.' };
         }
         this._otaLastCheck = null;
         // Installer asset: launch it and quit. Portable asset: replace exe via

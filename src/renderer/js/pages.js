@@ -36,6 +36,225 @@ window.JovqoPages = (function () {
     }
   }
 
+
+  // ============================================================
+  // OTA progress overlay — module-level STRONG reference.
+  // Root cause of "clicked update, no progress bar": the panel used to
+  // live inside #ota-status in the settings body, so any re-render
+  // (settings nav click, app state-signature change, split pane) wiped
+  // it and renderProgress silently returned on the missing node; the
+  // still-visible notes "Cancel" button also erased it via
+  // otaStatus.textContent='' while the download kept running, and the
+  // panel sat below the fold with no scrollIntoView. The overlay now
+  // lives on document.body (outside every re-rendered container), is
+  // held by otaUi, re-attaches itself if anything removes it, shows
+  // synchronously on confirm BEFORE any IPC/fetch, cannot be closed by
+  // backdrop click, and force-reappears with the reason on
+  // done/failed/cancelled even if hidden to background.
+  // ============================================================
+  const OTA_STAGE_KEYS = ['otaStageChecking', 'otaStageDownloading', 'otaStageVerifying',
+    'otaStageBackingUp', 'otaStageInstalling', 'otaStageDone'];
+  const OTA_STAGE_IDS = ['checking', 'downloading', 'verifying', 'backing-up', 'installing', 'done'];
+  const otaUi = {
+    el: null, running: false, cancelling: false, finishedStage: null,
+    version: null, hiddenByUser: false, cancelFn: null, message: '',
+    prog: { percent: 0, downloaded: null, total: null, speed: null, eta: null, stage: 'checking' },
+    lastEventAt: 0, lastPaintAt: 0, paintTimer: null, pendingEv: null, watchdog: null
+  };
+  const otaFmtBytes = (n) => {
+    if (n == null || !isFinite(n)) return '—';
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    if (n < 1024 * 1024 * 1024) return (n / 1024 / 1024).toFixed(2) + ' MB';
+    return (n / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+  };
+  const otaFmtEta = (sec) => {
+    if (sec == null || !isFinite(sec)) return '—';
+    sec = Math.max(0, Math.round(sec));
+    if (sec < 60) return sec + 's';
+    return Math.floor(sec / 60) + 'm ' + String(sec % 60).padStart(2, '0') + 's';
+  };
+  function otaSetNativeOverlay(active) {
+    // Native tab views paint above this renderer; without this the
+    // overlay is invisible over a web tab. Only release it when no
+    // app modal is open, so we never fight app.js modal state.
+    try {
+      if (!window.jovqoAPI || !window.jovqoAPI.setOverlayActive) return;
+      if (active) { window.jovqoAPI.setOverlayActive(true); return; }
+      const mb = document.getElementById('modal-backdrop');
+      if (!mb || mb.classList.contains('hidden')) window.jovqoAPI.setOverlayActive(false);
+    } catch (_) { /* overlay still works on internal pages */ }
+  }
+  function ensureOtaOverlay() {
+    if (!otaUi.el) {
+      const el = document.createElement('div');
+      el.id = 'jovqo-ota-progress-overlay';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      el.style.cssText = 'position:fixed;inset:0;z-index:400;display:none;align-items:center;' +
+        'justify-content:center;background:rgba(4,6,20,0.55);backdrop-filter:blur(6px);';
+      el.innerHTML =
+        '<style>@keyframes jovqo-ota-slide{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}' +
+        '.jovqo-ota-indeterminate{animation:jovqo-ota-slide 1.2s ease-in-out infinite;}</style>' +
+        '<div style="width:min(560px,92vw);border-radius:18px;padding:22px 24px;text-align:left;' +
+        'background:var(--glass-bg,rgba(18,20,44,0.92));color:var(--text-primary,#fff);' +
+        'border:1px solid rgba(127,127,255,0.35);box-shadow:0 24px 64px rgba(0,0,0,0.55);">' +
+          '<div id="ota-overlay-title" style="font-size:17px;font-weight:800;margin-bottom:12px;"></div>' +
+          '<div id="ota-steps" style="display:flex;gap:4px;flex-wrap:wrap;font-size:11.5px;margin-bottom:12px;">' +
+            OTA_STAGE_KEYS.map((k, i) =>
+              '<span data-stage="' + OTA_STAGE_IDS[i] + '" style="padding:3px 9px;border-radius:999px;' +
+              'background:rgba(127,127,127,0.14);color:var(--text-muted);">' + esc(t(k)) + '</span>'
+            ).join('<span style="align-self:center;color:var(--text-muted);">›</span>') +
+          '</div>' +
+          '<div style="display:flex;align-items:baseline;gap:12px;">' +
+            '<span id="ota-percent" style="font-size:36px;font-weight:800;line-height:1;">0%</span>' +
+            '<span id="ota-stage-label" style="font-size:13px;color:var(--text-secondary);"></span>' +
+          '</div>' +
+          '<div style="height:10px;border-radius:999px;background:rgba(127,127,127,0.18);overflow:hidden;margin:12px 0 8px;">' +
+            '<div id="ota-bar" style="height:100%;width:0%;border-radius:999px;' +
+            'background:linear-gradient(90deg,#3b82f6,#8b5cf6);transition:width 0.25s ease;"></div>' +
+          '</div>' +
+          '<div id="ota-meta" style="font-size:12.5px;color:var(--text-secondary);min-height:18px;"></div>' +
+          '<div id="ota-message" style="font-size:12.5px;margin-top:4px;min-height:18px;word-break:break-word;"></div>' +
+          '<div style="display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap;">' +
+            '<button class="btn-glass" id="ota-abort-btn">' + esc(t('otaCancelBtn')) + '</button>' +
+            '<button class="btn-glass" id="ota-hide-btn">' + esc(t('otaHideBtn')) + '</button>' +
+            '<button class="btn-gold" id="ota-close-btn" style="display:none;">' + esc(t('otaCloseBtn')) + '</button>' +
+            '<span style="font-size:11.5px;color:var(--text-muted);">' + esc(t('otaBackgroundHint')) + '</span>' +
+          '</div>' +
+        '</div>';
+      // Backdrop click deliberately does NOT close: an accidental click
+      // must never make a running download invisible. Use 后台运行/关闭.
+      el.querySelector('#ota-hide-btn').onclick = () => hideOtaOverlay();
+      el.querySelector('#ota-close-btn').onclick = () => {
+        otaUi.finishedStage = null; // acknowledged: allow re-check/retry
+        hideOtaOverlay();
+      };
+      el.querySelector('#ota-abort-btn').onclick = () => {
+        if (otaUi.cancelFn) otaUi.cancelFn();
+      };
+      otaUi.el = el; // strong reference: survives every re-render
+    }
+    if (!otaUi.el.isConnected) document.body.appendChild(otaUi.el);
+    return otaUi.el;
+  }
+  function showOtaOverlay() {
+    const el = ensureOtaOverlay();
+    otaUi.hiddenByUser = false;
+    el.style.display = 'flex';
+    otaSetNativeOverlay(true);
+  }
+  function hideOtaOverlay() {
+    otaUi.hiddenByUser = true;
+    if (otaUi.el) otaUi.el.style.display = 'none';
+    otaSetNativeOverlay(false);
+  }
+  function paintOtaProgress(ev) {
+    otaUi.lastPaintAt = Date.now();
+    const el = ensureOtaOverlay(); // re-attach if a re-render removed it
+    if (!otaUi.hiddenByUser) { el.style.display = 'flex'; otaSetNativeOverlay(true); }
+    const prog = otaUi.prog;
+    if (ev.stage) prog.stage = ev.stage;
+    // Mirror fallback switch restarts from byte 0: allow percent reset.
+    if (ev.percent != null) prog.percent = ev.sourceReset
+      ? Math.min(100, ev.percent) : Math.max(prog.percent, Math.min(100, ev.percent));
+    if (ev.downloaded != null) prog.downloaded = ev.downloaded;
+    if (ev.total != null) prog.total = ev.total;
+    if (ev.speed !== undefined) prog.speed = ev.speed;
+    if (ev.eta !== undefined) prog.eta = ev.eta;
+    el.querySelector('#ota-overlay-title').textContent =
+      t('otaUpdating') + (otaUi.version ? ' v' + otaUi.version : '');
+    const idx = OTA_STAGE_IDS.indexOf(prog.stage);
+    el.querySelectorAll('#ota-steps [data-stage]').forEach((chip, i) => {
+      const active = i === idx;
+      const complete = idx >= 0 && i < idx;
+      chip.style.background = active ? 'linear-gradient(90deg,#3b82f6,#8b5cf6)'
+        : complete ? 'rgba(99,102,241,0.35)' : 'rgba(127,127,127,0.14)';
+      chip.style.color = active ? '#fff' : complete ? 'var(--text-primary)' : 'var(--text-muted)';
+      chip.style.fontWeight = active ? '700' : '400';
+    });
+    const pctEl = el.querySelector('#ota-percent');
+    const bar = el.querySelector('#ota-bar');
+    if (prog.stage === 'downloading' && ev.percent == null && prog.total == null) {
+      pctEl.textContent = '…';
+      bar.classList.add('jovqo-ota-indeterminate');
+      bar.style.width = '32%';
+    } else {
+      pctEl.textContent = Math.floor(prog.percent) + '%';
+      bar.classList.remove('jovqo-ota-indeterminate');
+      bar.style.width = prog.percent + '%';
+    }
+    bar.style.background = (prog.stage === 'failed' || prog.stage === 'cancelled')
+      ? 'linear-gradient(90deg,#ef4444,#f97316)'
+      : 'linear-gradient(90deg,#3b82f6,#8b5cf6)';
+    const stageKey = OTA_STAGE_KEYS[idx];
+    el.querySelector('#ota-stage-label').textContent = stageKey
+      ? t(stageKey) + (otaUi.version ? ' · v' + otaUi.version : '')
+      : (prog.stage === 'cancelled' ? t('otaCancelled')
+        : prog.stage === 'failed' ? t('otaFailed') : '');
+    const meta = [];
+    if (prog.downloaded != null) meta.push(otaFmtBytes(prog.downloaded) + ' / ' + otaFmtBytes(prog.total));
+    if (prog.stage === 'downloading' && prog.speed != null) {
+      meta.push((prog.speed / 1024 / 1024).toFixed(2) + ' MB/s');
+      meta.push(t('otaRemaining') + ' ' + otaFmtEta(prog.eta));
+    }
+    el.querySelector('#ota-meta').textContent = meta.join(' · ');
+    const msg = otaUi.message || (lang() === 'en' ? ev.messageEn : ev.message);
+    if (msg) el.querySelector('#ota-message').textContent = msg;
+    const abortBtn = el.querySelector('#ota-abort-btn');
+    abortBtn.style.display = otaUi.running ? '' : 'none';
+    abortBtn.disabled = otaUi.cancelling;
+    abortBtn.textContent = otaUi.cancelling ? t('otaCancelling') : t('otaCancelBtn');
+    el.querySelector('#ota-hide-btn').style.display = otaUi.running ? '' : 'none';
+    el.querySelector('#ota-close-btn').style.display = otaUi.running ? 'none' : '';
+  }
+  // Throttle paints to ~10/s (progress events can arrive per chunk);
+  // terminal stages and forced paints are never delayed.
+  function renderOtaProgress(ev, force) {
+    otaUi.lastEventAt = Date.now();
+    const terminal = ['done', 'failed', 'cancelled'].includes(ev.stage);
+    const wait = 100 - (Date.now() - otaUi.lastPaintAt);
+    if (force || terminal || wait <= 0) {
+      if (otaUi.paintTimer) { clearTimeout(otaUi.paintTimer); otaUi.paintTimer = null; }
+      otaUi.pendingEv = null;
+      paintOtaProgress(ev);
+      return;
+    }
+    otaUi.pendingEv = ev;
+    if (!otaUi.paintTimer) {
+      otaUi.paintTimer = setTimeout(() => {
+        otaUi.paintTimer = null;
+        if (otaUi.pendingEv) { const p = otaUi.pendingEv; otaUi.pendingEv = null; paintOtaProgress(p); }
+      }, wait);
+    }
+  }
+  function startOtaWatchdog() {
+    stopOtaWatchdog();
+    otaUi.watchdog = setInterval(() => {
+      if (!otaUi.running) { stopOtaWatchdog(); return; }
+      ensureOtaOverlay(); // self-heal if removed by a re-render
+      if (Date.now() - otaUi.lastEventAt > 15000 && !otaUi.cancelling) {
+        // Never a silent frozen bar: say we are still waiting.
+        otaUi.message = t('otaWaiting');
+        paintOtaProgress({ stage: otaUi.prog.stage });
+      }
+    }, 500);
+  }
+  function stopOtaWatchdog() {
+    if (otaUi.watchdog) { clearInterval(otaUi.watchdog); otaUi.watchdog = null; }
+  }
+  // Terminal state: always re-show the overlay with the reason, even if
+  // the user hid it to background or left the About page.
+  function finishOtaUi(stage, message) {
+    otaUi.running = false;
+    otaUi.cancelling = false;
+    otaUi.finishedStage = stage;
+    otaUi.message = message || '';
+    stopOtaWatchdog();
+    showOtaOverlay();
+    renderOtaProgress({ stage, percent: stage === 'done' ? 100 : undefined, eta: 0 }, true);
+  }
+
   function renderInto(container, url, appCtx) {
     stopTimers();
     if (!container) return;
@@ -888,179 +1107,147 @@ window.JovqoPages = (function () {
     `;
     const otaBtn = body.querySelector('#ota-check-btn');
     const otaStatus = body.querySelector('#ota-status');
+    // A download (or its result) outlives this page: if About was
+    // re-rendered mid-update, say so and offer to reopen the overlay
+    // instead of pretending nothing is happening.
+    if ((otaUi.running || otaUi.finishedStage) && otaStatus) {
+      otaStatus.innerHTML =
+        '<div style="font-weight:700;">' + esc(otaUi.running
+          ? t('otaUpdating') + (otaUi.version ? ' v' + otaUi.version : '')
+          : (otaUi.message || t('otaFailed'))) + '</div>' +
+        '<button class="btn-gold" id="ota-view-btn" style="margin-top:8px;">' +
+        esc(t('otaViewProgress')) + '</button>';
+      otaStatus.querySelector('#ota-view-btn').onclick = () => {
+        showOtaOverlay();
+        renderOtaProgress({ stage: otaUi.prog.stage }, true);
+      };
+    }
     if (otaBtn && window.jovqoAPI && window.jovqoAPI.otaCheck) {
       otaBtn.onclick = async () => {
+        if (otaUi.running || otaUi.finishedStage) {
+          // Never wipe a running/finished update by re-checking.
+          showOtaOverlay();
+          renderOtaProgress({ stage: otaUi.prog.stage }, true);
+          return;
+        }
         otaBtn.disabled = true;
         otaStatus.textContent = t('otaChecking');
         let res;
         try { res = await window.jovqoAPI.otaCheck(); }
-        catch (_) { res = { status: 'error' }; }
+        catch (err) { res = { status: 'error', message: err && err.message }; }
         otaBtn.disabled = false;
         if (!res || res.status === 'error') {
-          otaStatus.textContent = (res && (lang() === 'en' ? res.messageEn : res.message)) || t('otaCheckFailed');
+          otaStatus.textContent = ((lang() === 'en' ? res.messageEn : res.message)
+            || t('otaCheckFailed'))
+            + (res && res.reason ? ' (' + res.reason + ')' : '');
           return;
         }
-        if (res.status === 'latest') { otaStatus.textContent = t('otaLatest') + ' (v' + esc(res.latestVersion || versions.app || '') + ')'; return; }
+        if (res.status === 'latest') { otaStatus.textContent = t('otaLatest') + ' (v' + (res.latestVersion || versions.app || '') + ')'; return; }
         if (res.status === 'no_release') { otaStatus.textContent = t('otaNoRelease'); return; }
         if (res.status === 'update' && res.update) {
           const u = res.update;
-          const stageKeys = ['otaStageChecking', 'otaStageDownloading', 'otaStageVerifying',
-            'otaStageBackingUp', 'otaStageInstalling', 'otaStageDone'];
-          const stageIds = ['checking', 'downloading', 'verifying', 'backing-up', 'installing', 'done'];
           otaStatus.innerHTML =
             '<div style="font-weight:700;color:var(--accent-bright);">' + esc(t('otaNewVersion')) + ' v' + esc(u.version) + '</div>' +
             '<div style="margin-top:8px;font-weight:600;">' + esc(t('otaNotes')) + '</div>' +
             '<pre style="white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;background:rgba(127,127,127,0.12);border-radius:10px;padding:10px 12px;font-size:12.5px;">' + esc(u.notes || '') + '</pre>' +
             '<div style="font-size:12px;color:var(--text-muted);margin:8px 0;">' + esc(t('otaConfirmHint')) + '</div>' +
             '<button class="btn-gold" id="ota-apply-btn">' + esc(t('otaConfirmBtn')) + '</button> ' +
-            '<button class="btn-glass" id="ota-cancel-btn">' + esc(t('otaCancelBtn')) + '</button>' +
-            '<div id="ota-progress" style="display:none;margin-top:16px;text-align:left;">' +
-              '<style>@keyframes jovqo-ota-slide{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}' +
-              '.jovqo-ota-indeterminate{animation:jovqo-ota-slide 1.2s ease-in-out infinite;}</style>' +
-              '<div id="ota-steps" style="display:flex;gap:4px;flex-wrap:wrap;font-size:11.5px;margin-bottom:10px;">' +
-                stageKeys.map((k, i) =>
-                  '<span data-stage="' + stageIds[i] + '" style="padding:3px 9px;border-radius:999px;' +
-                  'background:rgba(127,127,127,0.14);color:var(--text-muted);">' + esc(t(k)) + '</span>'
-                ).join('<span style="align-self:center;color:var(--text-muted);">›</span>') +
-              '</div>' +
-              '<div style="display:flex;align-items:baseline;gap:12px;">' +
-                '<span id="ota-percent" style="font-size:34px;font-weight:800;line-height:1;">0%</span>' +
-                '<span id="ota-stage-label" style="font-size:13px;color:var(--text-secondary);"></span>' +
-              '</div>' +
-              '<div style="height:10px;border-radius:999px;background:rgba(127,127,127,0.18);overflow:hidden;margin:10px 0 8px;">' +
-                '<div id="ota-bar" style="height:100%;width:0%;border-radius:999px;' +
-                'background:linear-gradient(90deg,#3b82f6,#8b5cf6);transition:width 0.25s ease;"></div>' +
-              '</div>' +
-              '<div id="ota-meta" style="font-size:12.5px;color:var(--text-secondary);min-height:18px;"></div>' +
-              '<div id="ota-message" style="font-size:12.5px;margin-top:4px;min-height:18px;"></div>' +
-              '<div style="display:flex;gap:10px;align-items:center;margin-top:10px;">' +
-                '<button class="btn-glass" id="ota-abort-btn">' + esc(t('otaCancelBtn')) + '</button>' +
-                '<span style="font-size:11.5px;color:var(--text-muted);">' + esc(t('otaBackgroundHint')) + '</span>' +
-              '</div>' +
-            '</div>';
-          otaStatus.querySelector('#ota-cancel-btn').onclick = () => { otaStatus.textContent = ''; };
-
-          const fmtBytes = (n) => {
-            if (n == null || !isFinite(n)) return '—';
-            if (n < 1024) return n + ' B';
-            if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
-            if (n < 1024 * 1024 * 1024) return (n / 1024 / 1024).toFixed(2) + ' MB';
-            return (n / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+            '<button class="btn-glass" id="ota-cancel-btn">' + esc(t('otaCancelBtn')) + '</button>';
+          const applyBtn = otaStatus.querySelector('#ota-apply-btn');
+          const dismissBtn = otaStatus.querySelector('#ota-cancel-btn');
+          dismissBtn.onclick = () => {
+            if (otaUi.running) { showOtaOverlay(); return; } // never erase a running update
+            otaStatus.textContent = '';
           };
-          const fmtEta = (sec) => {
-            if (sec == null || !isFinite(sec)) return '—';
-            sec = Math.max(0, Math.round(sec));
-            if (sec < 60) return sec + 's';
-            return Math.floor(sec / 60) + 'm ' + String(sec % 60).padStart(2, '0') + 's';
-          };
-          // Last known values are kept when an event omits them (e.g. the
-          // backup/install stages carry no byte counts).
-          const prog = { percent: 0, downloaded: null, total: u.size || null, speed: null, eta: null };
-          const renderProgress = (ev) => {
-            const panel = otaStatus.querySelector('#ota-progress');
-            if (!panel) return;
-            panel.style.display = 'block';
-            // Mirror fallback switch restarts from byte 0: allow percent to reset.
-            if (ev.percent != null) prog.percent = ev.sourceReset
-              ? Math.min(100, ev.percent)
-              : Math.max(prog.percent, Math.min(100, ev.percent));
-            if (ev.downloaded != null) prog.downloaded = ev.downloaded;
-            if (ev.total != null) prog.total = ev.total;
-            if (ev.speed !== undefined) prog.speed = ev.speed;
-            if (ev.eta !== undefined) prog.eta = ev.eta;
-            const idx = stageIds.indexOf(ev.stage);
-            panel.querySelectorAll('#ota-steps [data-stage]').forEach((el, i) => {
-              const active = i === idx;
-              const complete = idx >= 0 && i < idx;
-              el.style.background = active
-                ? 'linear-gradient(90deg,#3b82f6,#8b5cf6)'
-                : complete ? 'rgba(99,102,241,0.35)' : 'rgba(127,127,127,0.14)';
-              el.style.color = active ? '#fff' : complete ? 'var(--text-primary)' : 'var(--text-muted)';
-              el.style.fontWeight = active ? '700' : '400';
-            });
-            const pctEl = panel.querySelector('#ota-percent');
-            const bar = panel.querySelector('#ota-bar');
-            if (ev.stage === 'downloading' && ev.percent == null && prog.total == null) {
-              pctEl.textContent = '…';
-              bar.classList.add('jovqo-ota-indeterminate');
-              bar.style.width = '32%';
-            } else {
-              pctEl.textContent = Math.floor(prog.percent) + '%';
-              bar.classList.remove('jovqo-ota-indeterminate');
-              bar.style.width = prog.percent + '%';
-            }
-            const stageKey = stageKeys[idx];
-            panel.querySelector('#ota-stage-label').textContent =
-              stageKey ? t(stageKey) + ' · v' + u.version : '';
-            const meta = [];
-            if (prog.downloaded != null) {
-              meta.push(fmtBytes(prog.downloaded) + ' / ' + fmtBytes(prog.total));
-            }
-            if (ev.stage === 'downloading' && prog.speed != null) {
-              meta.push((prog.speed / 1024 / 1024).toFixed(2) + ' MB/s');
-              meta.push(t('otaRemaining') + ' ' + fmtEta(prog.eta));
-            }
-            panel.querySelector('#ota-meta').textContent = meta.join(' · ');
-            const msg = lang() === 'en' ? ev.messageEn : ev.message;
-            if (msg) panel.querySelector('#ota-message').textContent = msg;
-            if (ev.stage === 'failed' || ev.stage === 'cancelled') {
-              bar.style.background = 'linear-gradient(90deg,#ef4444,#f97316)';
-            }
-          };
-
-          otaStatus.querySelector('#ota-apply-btn').onclick = async (ev) => {
-            const applyBtn = ev.target;
+          // Confirm handler is deliberately NOT async-first: the progress
+          // overlay is shown synchronously, before the listener is
+          // registered and before otaApply IPC is invoked, so there is
+          // no frame where the click looks like it did nothing.
+          applyBtn.onclick = () => {
+            if (otaUi.running) { showOtaOverlay(); return; }
             applyBtn.disabled = true;
+            dismissBtn.disabled = true;
             otaBtn.disabled = true;
-            prog.percent = 0; prog.downloaded = 0; prog.speed = null; prog.eta = null;
-            const panel = otaStatus.querySelector('#ota-progress');
-            if (panel) {
-              const bar = panel.querySelector('#ota-bar');
-              bar.style.background = 'linear-gradient(90deg,#3b82f6,#8b5cf6)';
-              panel.querySelector('#ota-message').textContent = '';
-            }
-            renderProgress({ stage: 'downloading', downloaded: 0, total: u.size || null, percent: 0 });
-            const abortBtn = otaStatus.querySelector('#ota-abort-btn');
-            if (abortBtn) {
-              abortBtn.disabled = false;
-              abortBtn.textContent = t('otaCancelBtn');
-              abortBtn.style.display = '';
-              abortBtn.onclick = async () => {
-                abortBtn.disabled = true;
-                abortBtn.textContent = t('otaCancelling');
-                try { await window.jovqoAPI.otaCancel(); } catch (_) { /* apply result decides */ }
-              };
-            }
+            otaUi.running = true;
+            otaUi.cancelling = false;
+            otaUi.finishedStage = null;
+            otaUi.version = u.version;
+            otaUi.message = '';
+            otaUi.prog = { percent: 0, downloaded: 0, total: u.size || null,
+              speed: null, eta: null, stage: 'checking' };
+            showOtaOverlay();
+            renderOtaProgress({ stage: 'checking', downloaded: 0,
+              total: u.size || null, percent: 0 }, true);
+            startOtaWatchdog();
+            otaUi.cancelFn = async () => {
+              if (!otaUi.running || otaUi.cancelling) return;
+              otaUi.cancelling = true;
+              otaUi.message = t('otaCancelling');
+              renderOtaProgress({ stage: otaUi.prog.stage }, true);
+              try {
+                const r = await window.jovqoAPI.otaCancel();
+                if (r && r.ok === false) {
+                  // Explicit reason, never a stuck "正在取消…".
+                  otaUi.cancelling = false;
+                  otaUi.message = t('otaCancelFailed')
+                    + (r.reason ? ' (' + r.reason + ')' : '');
+                  renderOtaProgress({ stage: otaUi.prog.stage }, true);
+                }
+                // ok: the otaApply result decides the terminal state.
+              } catch (err) {
+                otaUi.cancelling = false;
+                otaUi.message = t('otaCancelFailed')
+                  + (err && err.message ? ': ' + err.message : '');
+                renderOtaProgress({ stage: otaUi.prog.stage }, true);
+              }
+            };
             let off = null;
-            if (window.jovqoAPI.onOtaProgress) off = window.jovqoAPI.onOtaProgress(renderProgress);
-            let applied;
-            try { applied = await window.jovqoAPI.otaApply(u.version); }
-            catch (_) { applied = { ok: false }; }
-            if (off) off();
-            otaBtn.disabled = false;
-            if (abortBtn) abortBtn.style.display = 'none';
-            const msgEl = otaStatus.querySelector('#ota-message');
-            if (applied && applied.ok) {
-              renderProgress({ stage: 'done', percent: 100, eta: 0 });
-              if (msgEl) msgEl.textContent = t('otaDoneRestart', { v: applied.version || u.version });
-            } else if (applied && applied.cancelled) {
-              renderProgress({ stage: 'cancelled' });
-              if (msgEl) msgEl.textContent = t('otaCancelled');
-              applyBtn.disabled = false;
-            } else if (applied && applied.reason === 'checksum_failed') {
-              renderProgress({ stage: 'failed' });
-              if (msgEl) msgEl.textContent = t('otaChecksumFailed');
-              applyBtn.disabled = false;
-            } else {
-              renderProgress({ stage: 'failed' });
-              if (msgEl) msgEl.textContent = t('otaApplyFailed');
-              applyBtn.disabled = false;
+            if (window.jovqoAPI.onOtaProgress) {
+              off = window.jovqoAPI.onOtaProgress((ev) => {
+                if (!otaUi.cancelling) otaUi.message = ''; // fresh event: clear stall notice
+                renderOtaProgress(ev || {});
+              });
             }
+            const settle = (applied, err) => {
+              if (off) off();
+              otaUi.cancelFn = null;
+              otaBtn.disabled = false;
+              dismissBtn.disabled = false;
+              if (applied && applied.ok) {
+                finishOtaUi('done', t('otaDoneRestart', { v: applied.version || u.version }));
+              } else if (applied && applied.cancelled) {
+                applyBtn.disabled = false;
+                finishOtaUi('cancelled', t('otaCancelled'));
+              } else if (applied && applied.reason === 'checksum_failed') {
+                applyBtn.disabled = false;
+                finishOtaUi('failed', t('otaChecksumFailed'));
+              } else {
+                applyBtn.disabled = false;
+                const detail = err && err.message ? err.message
+                  : applied && (lang() === 'en' ? applied.messageEn : applied.message)
+                    || (applied && applied.error) || '';
+                const reason = applied && applied.reason ? ' (' + applied.reason + ')' : '';
+                finishOtaUi('failed', t('otaApplyFailed')
+                  + (detail ? ': ' + detail : '') + reason);
+              }
+            };
+            // Download worker only emits progress signals; the result
+            // (or its failure reason) always lands in settle().
+            window.jovqoAPI.otaApply(u.version).then(
+              (applied) => settle(applied, null),
+              (err) => settle(null, err));
           };
         }
       };
     }
   }
 
-  return { renderInto, setReaderArticle, setActiveSettingsSection, stopTimers };
+  return { renderInto, setReaderArticle, setActiveSettingsSection, stopTimers,
+    // Test hooks (tests/ota-progress-ui-test.js): prove the overlay is
+    // shown synchronously, held by strong reference, and re-shown with
+    // the reason on terminal states.
+    _otaUiForTest: otaUi, _showOtaOverlayForTest: showOtaOverlay,
+    _hideOtaOverlayForTest: hideOtaOverlay,
+    _renderOtaProgressForTest: renderOtaProgress,
+    _finishOtaUiForTest: finishOtaUi };
 })();
