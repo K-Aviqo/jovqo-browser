@@ -1867,6 +1867,11 @@ class WindowManager {
         try { if (!e.sender.isDestroyed()) e.sender.send('ota:progress', ev); } catch (_) { /* window gone */ }
       };
       const result = await ota.checkLatest(app.getVersion(), 'K-Aviqo/jovqo-browser', {
+        // CI asset naming convention; check uses releases/latest redirect
+        // + releases.atom mirrors, never the rate-limited REST API.
+        assetNameTemplate: '{repoName}-windows-v{version}.zip',
+        // Dummy/test overrides only; unset in production.
+        githubBase: process.env.JOVQO_OTA_GITHUB_BASE || undefined,
         apiBase: process.env.JOVQO_OTA_API_BASE || undefined,
         onProgress: send
       });
